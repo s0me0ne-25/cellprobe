@@ -101,6 +101,16 @@ android {
         includeInApk = false
         includeInBundle = false
     }
+
+    // Native libraries come prebuilt from the dependencies. AGP strips them
+    // only where an NDK is installed, so the APK would differ between a
+    // machine with an NDK (F-Droid's buildserver) and one without: keep them
+    // as they are everywhere.
+    packaging {
+        jniLibs {
+            keepDebugSymbols += "**/*.so"
+        }
+    }
 }
 
 // The ART baseline profile that AGP merges from the libraries is not
