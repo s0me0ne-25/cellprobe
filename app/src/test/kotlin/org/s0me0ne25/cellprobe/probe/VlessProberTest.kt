@@ -39,7 +39,11 @@ class VlessProberTest {
     private val root = HeldCertificate.Builder().certificateAuthority(0).commonName("Test Root").build()
     private val coverCert = HeldCertificate.Builder().signedBy(root).addSubjectAlternativeName(SNI).build()
     private val tls = clientTrusting(root)
-    private val timeouts = ProbeTimeouts(connect = 2.seconds, read = 1.seconds, call = 5.seconds)
+    // Generous, so that a busy machine (a parallel build, an antivirus)
+    // does not turn a slow answer of the local server into a stall; the
+    // tests where the server really stalls use the short read timeout.
+    private val timeouts = ProbeTimeouts(connect = 10.seconds, read = 10.seconds, call = 30.seconds)
+    private val stallTimeouts = timeouts.copy(read = 2.seconds)
 
     private val loopback = InetAddress.getByName("127.0.0.1")
     private val server = MockWebServer()
@@ -69,7 +73,8 @@ class VlessProberTest {
     private fun probe(
         entry: VlessEntry = inbound(),
         tlsSetup: TlsSetup = tls,
-        budget: Duration = 5.seconds,
+        budget: Duration = 30.seconds,
+        timeouts: ProbeTimeouts = this.timeouts,
     ): ProbeOutcome = runBlocking {
         val factory = ProbeClientFactory({ tlsSetup }, Dns.SYSTEM, timeouts)
         val base = factory.create()
@@ -195,7 +200,7 @@ class VlessProberTest {
         server.enqueue(body(10_000))
         server.enqueue(MockResponse.Builder().body(body = "x".repeat(10_000)).onResponseBody(SocketEffect.Stall).build())
 
-        val outcome = probe()
+        val outcome = probe(timeouts = stallTimeouts)
 
         assertEquals(ProbeCode.STALLED, outcome.code)
         assertEquals(200, outcome.httpStatus)
@@ -205,7 +210,7 @@ class VlessProberTest {
     fun `no response after the handshake is stalled`() {
         server.enqueue(MockResponse.Builder().onResponseStart(SocketEffect.Stall).build())
 
-        val outcome = probe()
+        val outcome = probe(timeouts = stallTimeouts)
 
         assertEquals(ProbeCode.STALLED, outcome.code)
         assertTrue(outcome.errorDetail!!.startsWith("SocketTimeoutException"), outcome.errorDetail)

@@ -42,7 +42,11 @@ class HttpsProberTest {
     private val trustingClient = clientTrusting(root)
 
     private val server = MockWebServer()
-    private val timeouts = ProbeTimeouts(connect = 2.seconds, read = 1.seconds, call = 5.seconds)
+    // Generous, so that a busy machine (a parallel build, an antivirus)
+    // does not turn a slow answer of the local server into a stall; the
+    // tests where the server really stalls use the short read timeout.
+    private val timeouts = ProbeTimeouts(connect = 10.seconds, read = 10.seconds, call = 30.seconds)
+    private val stallTimeouts = timeouts.copy(read = 2.seconds)
 
     @BeforeEach
     fun setUp() {
@@ -68,6 +72,7 @@ class HttpsProberTest {
         readBody: Boolean = true,
         tls: TlsSetup = trustingClient,
         dns: Dns = Dns.SYSTEM,
+        timeouts: ProbeTimeouts = this.timeouts,
     ): ProbeOutcome = runBlocking {
         val client = ProbeClientFactory({ tls }, dns, timeouts).create()
         HttpsProber(client, WebViewHeaders.navigation(USER_AGENT, listOf("ru-RU")), readBody).probe(entry)
@@ -223,13 +228,13 @@ class HttpsProberTest {
     @Test
     fun `no response headers after the handshake is an HTTP error`() {
         server.enqueue(MockResponse.Builder().onResponseStart(SocketEffect.Stall).build())
-        assertEquals(ProbeCode.HTTP_ERROR, probe(entry()).code)
+        assertEquals(ProbeCode.HTTP_ERROR, probe(entry(), timeouts = stallTimeouts).code)
     }
 
     @Test
     fun `body that stops flowing is stalled`() {
         server.enqueue(MockResponse.Builder().body(html("never")).onResponseBody(SocketEffect.Stall).build())
-        assertEquals(ProbeCode.STALLED, probe(entry()).code)
+        assertEquals(ProbeCode.STALLED, probe(entry(), timeouts = stallTimeouts).code)
     }
 
     @Test
