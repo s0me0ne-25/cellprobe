@@ -43,6 +43,7 @@ import org.s0me0ne25.cellprobe.engine.ProviderPages
 import org.s0me0ne25.cellprobe.ui.appContainer
 import org.s0me0ne25.cellprobe.ui.apps.openUrl
 import org.s0me0ne25.cellprobe.ui.theme.CellprobeTheme
+import org.s0me0ne25.cellprobe.ui.theme.withThemeMode
 
 /**
  * The small Cellprobe window over the current screen with the provider
@@ -50,6 +51,10 @@ import org.s0me0ne25.cellprobe.ui.theme.CellprobeTheme
  * last check marked. A tap opens the page in the browser.
  */
 class ProviderPagesActivity : ComponentActivity() {
+
+    override fun attachBaseContext(newBase: Context) {
+        super.attachBaseContext(newBase.withThemeMode())
+    }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)

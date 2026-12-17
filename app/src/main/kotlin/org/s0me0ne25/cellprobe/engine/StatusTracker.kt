@@ -69,7 +69,7 @@ class StatusTracker(
         decision.recheckAfter?.let(mutableRechecks::tryEmit)
         val notice = decision.notice ?: return
         val urls = settings.resourceList(ResourceListId.PROVIDER).first().entries.map { it.url }
-        notifications.show(notice, ProviderPages.of(urls, sections))
+        notifications.show(notice, ProviderPages.of(urls, sections), settings.legacyAlerts.first())
     }
 
     /** Monitoring was turned on: the old state is stale, the first check is a new baseline. */

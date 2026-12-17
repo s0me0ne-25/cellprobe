@@ -253,6 +253,18 @@
     <string name="ru_ca_unreadable_text">No certificate was found in the chosen files. Choose the root certificate (Russian Trusted Root CA) downloaded from gosuslugi.ru/crt.</string>
     <string name="ru_ca_wrong_root_title">Certificate rejected</string>
     <string name="ru_ca_wrong_root_text">The fingerprint of the certificate does not match the root certificate of the Russian state CA built into Cellprobe. Choose the root certificate (Russian Trusted Root CA) downloaded from gosuslugi.ru/crt.</string>
+    <string name="settings_section_notifications">Notifications</string>
+    <string name="notifications_system_settings">Notification settings</string>
+    <string name="notifications_system_settings_description">Sound, vibration and pop-up of “Important changes” and “Status changes” in the system settings.</string>
+    <string name="notifications_system_settings_legacy">Allow or block notifications of Cellprobe in the system settings.</string>
+    <!-- API 24–25: %1$s is the name of a kind of notification. -->
+    <string name="notifications_sound">%1$s: sound</string>
+    <string name="notifications_vibration">%1$s: vibration</string>
+    <string name="settings_section_appearance">Appearance</string>
+    <string name="appearance_theme">Theme</string>
+    <string name="appearance_theme_system">As in the system</string>
+    <string name="appearance_theme_light">Light</string>
+    <string name="appearance_theme_dark">Dark</string>
     <!-- Export and import of the configuration (spec §9.5). -->
     <string name="settings_section_config">Configuration</string>
     <string name="config_title">Export and import</string>

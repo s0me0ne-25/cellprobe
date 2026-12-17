@@ -17,6 +17,8 @@ import org.junit.jupiter.api.io.TempDir
 import org.s0me0ne25.cellprobe.core.certs.RussianStateCa
 import org.s0me0ne25.cellprobe.core.journal.TrafficTotals
 import org.s0me0ne25.cellprobe.core.monitoring.MonitoringSettings
+import org.s0me0ne25.cellprobe.ui.theme.ThemeMode
+import org.s0me0ne25.cellprobe.ui.theme.ThemeStore
 import java.io.File
 import java.io.IOException
 
@@ -43,7 +45,20 @@ class ConfigTransferTest {
             val name = if (url == RussianStateCa.ROOT_URL) "russian_trusted_root_ca" else "russian_trusted_sub_ca"
             javaClass.getResourceAsStream("/certs/$name.pem")?.readBytes() ?: throw IOException()
         }
-        val transfer = ConfigTransfer(settings, traffic, ca, "0.0.1") { imported = it }
+        val theme = MemoryTheme()
+        val transfer = ConfigTransfer(settings, traffic, theme, ca, "0.0.1") { imported = it }
+    }
+
+    private class MemoryTheme : ThemeStore {
+        var mode = ThemeMode.SYSTEM
+        var writes = 0
+
+        override fun get() = mode
+
+        override fun set(mode: ThemeMode) {
+            this.mode = mode
+            writes++
+        }
     }
 
     @Test
@@ -52,10 +67,15 @@ class ConfigTransferTest {
         old.settings.replace(AppSettings(monitoring = MonitoringSettings(enabled = true), detailedJournal = true))
         old.traffic.replace(TrafficTotals(day = "2026-11-06", dayBytes = 10, month = "2026-11", monthBytes = 100))
         old.ca.install()
+        old.theme.mode = ThemeMode.DARK
         val text = old.transfer.export()
 
         val new = Device("new")
         assertNull(new.transfer.import(text))
+        assertEquals(ThemeMode.DARK, new.theme.mode)
+        // The same theme again is not written: no needless recreation of the activity.
+        assertNull(new.transfer.import(text))
+        assertEquals(1, new.theme.writes)
 
         assertEquals(old.settings.snapshot(), new.settings.snapshot())
         assertEquals(old.traffic.snapshot(), new.traffic.snapshot())

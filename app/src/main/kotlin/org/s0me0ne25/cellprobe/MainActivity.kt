@@ -18,6 +18,8 @@ import org.s0me0ne25.cellprobe.core.actions.AppRole
 import org.s0me0ne25.cellprobe.engine.MonitoringService
 import org.s0me0ne25.cellprobe.ui.CellprobeRoot
 import org.s0me0ne25.cellprobe.ui.theme.CellprobeTheme
+import org.s0me0ne25.cellprobe.ui.theme.recreateOnThemeChange
+import org.s0me0ne25.cellprobe.ui.theme.withThemeMode
 
 class MainActivity : ComponentActivity() {
 
@@ -31,12 +33,17 @@ class MainActivity : ComponentActivity() {
         }
     }
 
+    override fun attachBaseContext(newBase: Context) {
+        super.attachBaseContext(newBase.withThemeMode())
+    }
+
     /** A role whose app the user is to choose, asked for by a notification. */
     private val pickRoleRequest = MutableStateFlow<AppRole?>(null)
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
+        recreateOnThemeChange()
         // A recreated activity has handled its intent already.
         if (savedInstanceState == null) handle(intent)
         setContent {

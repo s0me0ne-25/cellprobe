@@ -62,6 +62,7 @@ import org.s0me0ne25.cellprobe.core.actions.AppRole
 import org.s0me0ne25.cellprobe.core.monitoring.MonitoringSettings
 import org.s0me0ne25.cellprobe.core.resources.ResourceListId
 import org.s0me0ne25.cellprobe.core.resources.ResourceListState
+import org.s0me0ne25.cellprobe.data.LegacyAlerts
 import org.s0me0ne25.cellprobe.data.SettingsRepository
 import org.s0me0ne25.cellprobe.engine.MonitoringService
 import org.s0me0ne25.cellprobe.engine.StatusTracker
@@ -83,6 +84,7 @@ data class SettingsUiState(
     val roles: Map<AppRole, RoleApp>,
     val monitoring: MonitoringSettings,
     val detailedJournal: Boolean,
+    val legacyAlerts: LegacyAlerts,
 )
 
 class SettingsViewModel(
@@ -99,14 +101,15 @@ class SettingsViewModel(
         repository.vlessEntries,
         repository.appRoles,
         repository.monitoring,
-        repository.detailedJournal,
-    ) { lists, vless, roles, monitoring, detailedJournal ->
+        combine(repository.detailedJournal, repository.legacyAlerts, ::Pair),
+    ) { lists, vless, roles, monitoring, (detailedJournal, legacyAlerts) ->
         SettingsUiState(
             resourceLists = lists.associateBy { it.id },
             vlessCount = vless.size,
             roles = roles.mapValues { (_, packageName) -> RoleApp(packageName, installedApps.label(packageName)) },
             monitoring = monitoring,
             detailedJournal = detailedJournal,
+            legacyAlerts = legacyAlerts,
         )
     }
         .flowOn(Dispatchers.IO)
@@ -124,6 +127,10 @@ class SettingsViewModel(
 
     fun setTrackSignalLoss(track: Boolean) {
         viewModelScope.launch { repository.updateMonitoring { it.copy(trackSignalLoss = track) } }
+    }
+
+    fun updateLegacyAlerts(transform: (LegacyAlerts) -> LegacyAlerts) {
+        viewModelScope.launch { repository.updateLegacyAlerts(transform) }
     }
 
     fun setDetailedJournal(detailed: Boolean) {
@@ -200,8 +207,14 @@ fun SettingsScreen(
                     onTrackSignalLossChange = viewModel::setTrackSignalLoss,
                 )
             }
+            item(key = "notifications") {
+                NotificationsSection(alerts = loaded.legacyAlerts, onAlertsChange = viewModel::updateLegacyAlerts)
+            }
             item(key = "journal") {
                 JournalSection(detailed = loaded.detailedJournal, onDetailedChange = viewModel::setDetailedJournal)
+            }
+            item(key = "appearance") {
+                AppearanceSection()
             }
             item(key = "config") {
                 ConfigSection(onOpen = onOpenConfig)

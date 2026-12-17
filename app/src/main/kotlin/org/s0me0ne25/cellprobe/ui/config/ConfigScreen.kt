@@ -84,13 +84,20 @@ fun ConfigScreen(
     LaunchedEffect(viewModel) {
         viewModel.events.collect { event ->
             when (event) {
-                ConfigEvent.Imported -> snackbarHostState.showSnackbar(messages.imported)
                 ConfigEvent.Opened -> confirmImport = true
                 is ConfigEvent.ImportFailed -> importError = event.error
                 ConfigEvent.Saved -> snackbarHostState.showSnackbar(messages.saved)
                 ConfigEvent.FileFailed -> snackbarHostState.showSnackbar(messages.fileFailed)
                 ConfigEvent.TooLargeFile -> snackbarHostState.showSnackbar(messages.tooLargeFile)
             }
+        }
+    }
+
+    LaunchedEffect(state.importedNotice) {
+        // The flow, not the collected state: a new visit may have just cleared it.
+        if (viewModel.state.value.importedNotice) {
+            snackbarHostState.showSnackbar(messages.imported)
+            viewModel.importedNoticeShown()
         }
     }
 

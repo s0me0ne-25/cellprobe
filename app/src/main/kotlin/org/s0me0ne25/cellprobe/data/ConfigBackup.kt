@@ -17,6 +17,7 @@ import org.s0me0ne25.cellprobe.core.certs.RussianStateCa
 import org.s0me0ne25.cellprobe.core.journal.TrafficTotals
 import org.s0me0ne25.cellprobe.core.resources.ResourceListId
 import org.s0me0ne25.cellprobe.core.resources.withoutRuCa
+import org.s0me0ne25.cellprobe.ui.theme.ThemeMode
 import java.security.MessageDigest
 import java.security.cert.CertificateException
 import java.security.cert.X509Certificate
@@ -29,6 +30,7 @@ import java.util.Base64
  */
 data class ConfigSnapshot(
     val settings: AppSettings? = null,
+    val theme: ThemeMode? = null,
     val traffic: TrafficTotals? = null,
     val russianStateCa: List<X509Certificate>? = null,
 )
@@ -67,6 +69,7 @@ object ConfigBackup {
     private const val KEY_APP_VERSION = "appVersion"
     private const val KEY_EXPORTED_AT = "exportedAt"
     private const val KEY_SETTINGS = "settings"
+    private const val KEY_THEME = "theme"
     private const val KEY_TRAFFIC = "traffic"
     private const val KEY_RUSSIAN_STATE_CA = "russianStateCa"
 
@@ -93,6 +96,7 @@ object ConfigBackup {
             put(KEY_APP_VERSION, JsonPrimitive(appVersion))
             put(KEY_EXPORTED_AT, JsonPrimitive(exportedAt))
             snapshot.settings?.let { put(KEY_SETTINGS, encodeSettings(it)) }
+            snapshot.theme?.let { put(KEY_THEME, pretty.encodeToJsonElement(ThemeMode.serializer(), it)) }
             snapshot.traffic?.let { put(KEY_TRAFFIC, pretty.encodeToJsonElement(TrafficTotals.serializer(), it)) }
             snapshot.russianStateCa?.let { certificates ->
                 put(KEY_RUSSIAN_STATE_CA, JsonArray(certificates.map { JsonPrimitive(BASE64.encodeToString(it.encoded)) }))
@@ -129,6 +133,7 @@ object ConfigBackup {
             ConfigDecodeResult.Success(
                 ConfigSnapshot(
                     settings = section(KEY_SETTINGS, AppSettings.serializer()).getOrThrow()?.withRuCaOnlyWhereAllowed(),
+                    theme = section(KEY_THEME, ThemeMode.serializer()).getOrThrow(),
                     traffic = section(KEY_TRAFFIC, TrafficTotals.serializer()).getOrThrow(),
                     russianStateCa = russianStateCa(root[KEY_RUSSIAN_STATE_CA]),
                 ),

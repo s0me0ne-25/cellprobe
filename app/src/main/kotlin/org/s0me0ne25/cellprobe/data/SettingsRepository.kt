@@ -51,6 +51,14 @@ class SettingsRepository(private val dataStore: DataStore<AppSettings>) {
         dataStore.updateData { it.copy(detailedJournal = detailed) }
     }
 
+    val legacyAlerts: Flow<LegacyAlerts> = dataStore.data
+        .map { it.legacyAlerts }
+        .distinctUntilChanged()
+
+    suspend fun updateLegacyAlerts(transform: (LegacyAlerts) -> LegacyAlerts) {
+        dataStore.updateData { it.copy(legacyAlerts = transform(it.legacyAlerts)) }
+    }
+
     /** Package name of the app assigned to each role. */
     val appRoles: Flow<Map<AppRole, String>> = dataStore.data
         .map { it.appRoles }

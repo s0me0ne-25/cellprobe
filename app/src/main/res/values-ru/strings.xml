@@ -248,6 +248,17 @@
     <string name="ru_ca_unreadable_text">В выбранных файлах нет сертификатов. Выберите корневой сертификат (Russian Trusted Root CA), скачанный с gosuslugi.ru/crt.</string>
     <string name="ru_ca_wrong_root_title">Сертификат отвергнут</string>
     <string name="ru_ca_wrong_root_text">Отпечаток сертификата не совпадает с корневым сертификатом УЦ Минцифры, встроенным в Cellprobe. Выберите корневой сертификат (Russian Trusted Root CA), скачанный с gosuslugi.ru/crt.</string>
+    <string name="settings_section_notifications">Уведомления</string>
+    <string name="notifications_system_settings">Настройки уведомлений</string>
+    <string name="notifications_system_settings_description">Звук, вибрация и всплывающие уведомления «Важные изменения» и «Изменения статуса» — в системных настройках.</string>
+    <string name="notifications_system_settings_legacy">Разрешить или запретить уведомления Cellprobe — в системных настройках.</string>
+    <string name="notifications_sound">%1$s: звук</string>
+    <string name="notifications_vibration">%1$s: вибрация</string>
+    <string name="settings_section_appearance">Оформление</string>
+    <string name="appearance_theme">Тема</string>
+    <string name="appearance_theme_system">Как в системе</string>
+    <string name="appearance_theme_light">Светлая</string>
+    <string name="appearance_theme_dark">Тёмная</string>
     <string name="settings_section_config">Конфигурация</string>
     <string name="config_title">Экспорт и импорт</string>
     <string name="config_section_description">Настройки, списки, VLESS-входы и приложения для разблокировки одним текстом. Чтобы перенести на другой телефон или переустановить, не вводя всё заново.</string>

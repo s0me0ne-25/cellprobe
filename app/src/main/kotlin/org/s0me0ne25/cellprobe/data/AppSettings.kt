@@ -28,6 +28,21 @@ data class AppSettings(
     val monitoring: MonitoringSettings = MonitoringSettings(),
     /** The journal shows every check with its results; otherwise runs of equal results are merged. */
     val detailedJournal: Boolean = false,
+    /** API 24–25 only, which have no notification channels (spec §1.1). */
+    val legacyAlerts: LegacyAlerts = LegacyAlerts(),
+)
+
+/**
+ * Sound and vibration of the transition notifications on API 24–25, which
+ * have no notification channels (spec §1.1): one pair for each kind,
+ * "Important changes" and "Status changes". From API 26 the channels do it.
+ */
+@Serializable
+data class LegacyAlerts(
+    val importantSound: Boolean = true,
+    val importantVibration: Boolean = true,
+    val changesSound: Boolean = true,
+    val changesVibration: Boolean = false,
 )
 
 object AppSettingsSerializer : Serializer<AppSettings> {

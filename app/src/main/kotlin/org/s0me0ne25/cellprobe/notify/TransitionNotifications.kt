@@ -17,6 +17,7 @@ import org.s0me0ne25.cellprobe.core.actions.AppRole
 import org.s0me0ne25.cellprobe.core.actions.StatusActions
 import org.s0me0ne25.cellprobe.core.stabilizer.Notice
 import org.s0me0ne25.cellprobe.core.stabilizer.Volume
+import org.s0me0ne25.cellprobe.data.LegacyAlerts
 import org.s0me0ne25.cellprobe.engine.ProviderPage
 import org.s0me0ne25.cellprobe.ui.descriptionRes
 import org.s0me0ne25.cellprobe.ui.labelRes
@@ -39,14 +40,17 @@ class TransitionNotifications(context: Context) {
     private val appContext = context.applicationContext
     private val manager = NotificationManagerCompat.from(appContext)
 
-    /** @param pages the provider pages, marked by the check that found [notice]. */
-    fun show(notice: Notice, pages: List<ProviderPage>) {
+    /**
+     * @param pages the provider pages, marked by the check that found [notice].
+     * @param alerts sound and vibration on API 24–25, which have no channels.
+     */
+    fun show(notice: Notice, pages: List<ProviderPage>, alerts: LegacyAlerts) {
         val allowed = Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU ||
             ContextCompat.checkSelfPermission(appContext, Manifest.permission.POST_NOTIFICATIONS) ==
             PackageManager.PERMISSION_GRANTED
         if (!allowed) return
         createChannels()
-        manager.notify(ID, build(notice, pages))
+        manager.notify(ID, build(notice, pages, alerts))
     }
 
     fun cancel() {
@@ -65,7 +69,7 @@ class TransitionNotifications(context: Context) {
         manager.createNotificationChannelsCompat(listOf(loud, normal))
     }
 
-    private fun build(notice: Notice, pages: List<ProviderPage>): Notification {
+    private fun build(notice: Notice, pages: List<ProviderPage>, alerts: LegacyAlerts): Notification {
         val (title, text) = when (notice) {
             is Notice.StatusChanged -> appContext.getString(notice.status.titleRes()) to notice.status.description()
             is Notice.Unstable -> appContext.getString(R.string.notification_unstable_title) to
@@ -115,12 +119,20 @@ class TransitionNotifications(context: Context) {
             .setVisibility(NotificationCompat.VISIBILITY_PRIVATE)
             .setPublicVersion(public)
             // API 24-25 have no channels: sound and vibration come with the notification.
-            .setDefaults(NotificationCompat.DEFAULT_ALL)
+            .setDefaults(legacyDefaults(loud, alerts))
             .setSilent(notice.volume == Volume.SILENT)
         if (full) buttons(actedOn, pages).forEachIndexed { index, (label, target) ->
             builder.addAction(0, label, target.pendingIntent(appContext, REQUEST_BUTTON + index))
         }
         return builder.build()
+    }
+
+    private fun legacyDefaults(loud: Boolean, alerts: LegacyAlerts): Int {
+        val sound = if (loud) alerts.importantSound else alerts.changesSound
+        val vibration = if (loud) alerts.importantVibration else alerts.changesVibration
+        return NotificationCompat.DEFAULT_LIGHTS or
+            (if (sound) NotificationCompat.DEFAULT_SOUND else 0) or
+            (if (vibration) NotificationCompat.DEFAULT_VIBRATE else 0)
     }
 
     /** Buttons of [status] (spec §7.3, §7.4): label and target. */

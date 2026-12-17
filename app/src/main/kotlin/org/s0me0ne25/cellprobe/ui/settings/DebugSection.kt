@@ -106,5 +106,5 @@ private suspend fun post(container: AppContainer, notice: Notice) {
     }
     val urls = container.settingsRepository.resourceList(ResourceListId.PROVIDER).first().entries.map { it.url }
     val pages = ProviderPages.of(urls, container.checkController.state.value.sections)
-    container.transitionNotifications.show(withNetwork, pages)
+    container.transitionNotifications.show(withNetwork, pages, container.settingsRepository.legacyAlerts.first())
 }

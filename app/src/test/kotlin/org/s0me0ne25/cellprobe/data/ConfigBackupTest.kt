@@ -19,6 +19,7 @@ import org.s0me0ne25.cellprobe.core.resources.ResourceEntry
 import org.s0me0ne25.cellprobe.core.resources.ResourceListId
 import org.s0me0ne25.cellprobe.core.resources.StoredResourceList
 import org.s0me0ne25.cellprobe.core.vless.VlessEntry
+import org.s0me0ne25.cellprobe.ui.theme.ThemeMode
 
 class ConfigBackupTest {
 
@@ -42,6 +43,7 @@ class ConfigBackupTest {
 
     private val full = ConfigSnapshot(
         settings = settings,
+        theme = ThemeMode.DARK,
         traffic = TrafficTotals(),
         russianStateCa = certificates("russian_trusted_root_ca", "russian_trusted_sub_ca"),
     )
@@ -58,6 +60,7 @@ class ConfigBackupTest {
         val back = snapshot(text)
 
         assertEquals(full.settings, back.settings)
+        assertEquals(ThemeMode.DARK, back.theme)
         assertEquals(full.traffic, back.traffic)
         assertEquals(full.russianStateCa?.map { it.encoded.toList() }, back.russianStateCa?.map { it.encoded.toList() })
     }
@@ -106,7 +109,7 @@ class ConfigBackupTest {
         val text = ConfigBackup.encode(full, appVersion = "0.0.1", exportedAt = "2026-11-06T10:00:00Z")
         val root = Json.parseToJsonElement(text) as JsonObject
         assertEquals(
-            listOf("format", "version", "appVersion", "exportedAt", "settings", "traffic", "russianStateCa"),
+            listOf("format", "version", "appVersion", "exportedAt", "settings", "theme", "traffic", "russianStateCa"),
             root.keys.toList(),
         )
     }
@@ -147,6 +150,10 @@ class ConfigBackupTest {
             error("""{"format": "cellprobe-config", "version": 1, "settings": {"monitoring": "loud"}}"""),
         )
         assertEquals(
+            ConfigError.BadSection("theme"),
+            error("""{"format": "cellprobe-config", "version": 1, "theme": "PINK"}"""),
+        )
+        assertEquals(
             ConfigError.BadSection("traffic"),
             error("""{"format": "cellprobe-config", "version": 1, "traffic": {"dayBytes": "many"}}"""),
         )
@@ -158,7 +165,7 @@ class ConfigBackupTest {
 
     @Test
     fun `unknown keys from later versions are ignored`() {
-        val text = """{"format": "cellprobe-config", "version": 1, "theme": "DARK", "settings": {"detailedJournal": true, "future": 1}}"""
+        val text = """{"format": "cellprobe-config", "version": 1, "widget": "big", "settings": {"detailedJournal": true, "future": 1}}"""
         assertEquals(true, snapshot(text).settings?.detailedJournal)
     }
 

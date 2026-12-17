@@ -41,6 +41,7 @@ import org.s0me0ne25.cellprobe.probe.UserAgentProvider
 import org.s0me0ne25.cellprobe.system.InstalledApps
 import org.s0me0ne25.cellprobe.system.MonitoringPermissions
 import org.s0me0ne25.cellprobe.system.NetworkStateReader
+import org.s0me0ne25.cellprobe.ui.theme.ThemePreference
 import java.io.File
 import java.io.IOException
 import java.util.concurrent.TimeUnit
@@ -141,6 +142,7 @@ class AppContainer(context: Context) {
         ConfigTransfer(
             settings = settingsRepository,
             traffic = trafficStore,
+            theme = ThemePreference(appContext),
             russianStateCa = russianStateCaStore,
             appVersion = BuildConfig.VERSION_NAME,
             onImported = { settings -> MonitoringService.sync(appContext, settings.monitoring.enabled) },

@@ -33,12 +33,16 @@ data class ConfigUiState(
     val text: String = "",
     /** Exporting, importing or reading a file. */
     val busy: Boolean = true,
+    /**
+     * "Imported" is still to be shown. State, not an event: a new theme
+     * recreates the activity right after the import, and the message has
+     * to survive that.
+     */
+    val importedNotice: Boolean = false,
 )
 
 /** One-shot results to show. */
 sealed interface ConfigEvent {
-    data object Imported : ConfigEvent
-
     /** A file was read into the text: ask whether to import it. */
     data object Opened : ConfigEvent
     data class ImportFailed(val error: ConfigImportError) : ConfigEvent
@@ -78,6 +82,7 @@ class ConfigViewModel(
         val keep = this.visit == null && touched
         this.visit = visit
         touched = false
+        mutableState.update { it.copy(importedNotice = false) }
         if (!keep) loadCurrent()
     }
 
@@ -103,8 +108,15 @@ class ConfigViewModel(
 
     fun importText() {
         val text = mutableState.value.text
-        work { eventChannel.send(transfer.import(text)?.let { ConfigEvent.ImportFailed(it) } ?: ConfigEvent.Imported) }
+        work {
+            when (val error = transfer.import(text)) {
+                null -> mutableState.update { it.copy(importedNotice = true) }
+                else -> eventChannel.send(ConfigEvent.ImportFailed(error))
+            }
+        }
     }
+
+    fun importedNoticeShown() = mutableState.update { it.copy(importedNotice = false) }
 
     /** `cellprobe-config-YYYY-MM-DD-<hash>.json` for the text as it is now. */
     fun suggestedFileName(): String = ConfigBackup.fileName(mutableState.value.text, LocalDate.now().toString())

@@ -2,12 +2,13 @@
 
 package org.s0me0ne25.cellprobe.data
 
+import org.s0me0ne25.cellprobe.ui.theme.ThemeStore
 import java.io.IOException
 import java.time.Instant
 
 /**
  * Export and import of the configuration (spec §9.5): settings with the
- * lists, VLESS inbounds and unblocking apps, the check traffic and the
+ * lists, VLESS inbounds and unblocking apps, the theme, the check traffic and the
  * certificates of the Russian state CA, if installed. The log and the
  * stabilizer state are not part of it.
  *
@@ -17,6 +18,7 @@ import java.time.Instant
 class ConfigTransfer(
     private val settings: SettingsRepository,
     private val traffic: TrafficStore,
+    private val theme: ThemeStore,
     private val russianStateCa: RussianStateCaStore,
     private val appVersion: String,
     private val onImported: suspend (AppSettings) -> Unit,
@@ -25,6 +27,7 @@ class ConfigTransfer(
     suspend fun export(): String {
         val snapshot = ConfigSnapshot(
             settings = settings.snapshot(),
+            theme = theme.get(),
             traffic = traffic.snapshot(),
             russianStateCa = russianStateCa.anchors().orEmpty(),
         )
@@ -46,6 +49,8 @@ class ConfigTransfer(
             }
             snapshot.settings?.let { settings.replace(it) }
             snapshot.traffic?.let { traffic.replace(it) }
+            // Changing it recreates the activity: last.
+            snapshot.theme?.let { if (it != theme.get()) theme.set(it) }
             onImported(settings.snapshot())
             null
         } catch (_: IOException) {

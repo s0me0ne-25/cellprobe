@@ -1,5 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 
+import java.util.Properties
+
 // Kotlin compilation is provided by AGP's built-in Kotlin support,
 // so the org.jetbrains.kotlin.android plugin is not applied here.
 plugins {
@@ -7,6 +9,15 @@ plugins {
     alias(libs.plugins.kotlin.compose)
     alias(libs.plugins.kotlin.serialization)
 }
+
+// The release key is kept offline and never reaches CI (spec §1.2). A
+// local keystore.properties (not in git) with storeFile and keyAlias
+// signs release builds with it; without the file release builds stay
+// unsigned, as F-Droid builds them. The password is not kept on disk: it
+// is typed in before each release build and comes in the environment.
+// The keystore is PKCS12, one password for the store and the key.
+val keystoreFile = rootProject.file("keystore.properties")
+val keystorePassword: String? = providers.environmentVariable("CELLPROBE_KEYSTORE_PASSWORD").orNull
 
 android {
     namespace = "org.s0me0ne25.cellprobe"
@@ -17,8 +28,8 @@ android {
         minSdk = 24
         targetSdk = 37
         // versionCode = MAJOR * 10000 + MINOR * 100 + PATCH
-        versionCode = 1
-        versionName = "0.0.1"
+        versionCode = 100
+        versionName = "0.1.0"
     }
 
     // Distribution channels. Channel-specific code lives only in flavor
@@ -33,8 +44,21 @@ android {
         }
     }
 
+    if (keystoreFile.exists()) {
+        val keystore = Properties().apply { keystoreFile.inputStream().use { load(it) } }
+        signingConfigs {
+            create("release") {
+                storeFile = rootProject.file(keystore.getProperty("storeFile"))
+                storePassword = keystorePassword
+                keyAlias = keystore.getProperty("keyAlias")
+                keyPassword = keystorePassword
+            }
+        }
+    }
+
     buildTypes {
         release {
+            signingConfig = signingConfigs.findByName("release")
             isMinifyEnabled = true
             isShrinkResources = true
             proguardFiles(
@@ -76,6 +100,15 @@ android {
     dependenciesInfo {
         includeInApk = false
         includeInBundle = false
+    }
+}
+
+// Without the password AGP would only say "Keystore file not set".
+if (keystoreFile.exists() && keystorePassword == null) {
+    tasks.matching { it.name.startsWith("validateSigning") && it.name.endsWith("Release") }.configureEach {
+        doFirst {
+            throw GradleException("Release signing: set CELLPROBE_KEYSTORE_PASSWORD (see README, Releasing)")
+        }
     }
 }
 
