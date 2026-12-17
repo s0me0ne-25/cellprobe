@@ -28,8 +28,8 @@ android {
         minSdk = 24
         targetSdk = 37
         // versionCode = MAJOR * 10000 + MINOR * 100 + PATCH
-        versionCode = 100
-        versionName = "0.1.0"
+        versionCode = 101
+        versionName = "0.1.1"
     }
 
     // Distribution channels. Channel-specific code lives only in flavor
@@ -101,6 +101,16 @@ android {
         includeInApk = false
         includeInBundle = false
     }
+}
+
+// The ART baseline profile that AGP merges from the libraries is not
+// deterministic (Google issue 231837768): the same commit built elsewhere
+// gets a different assets/dexopt/baseline.prof(m), and F-Droid could not
+// verify our signed APK (spec §1.2). Without it Android compiles the hot
+// code on the phone as before; only the first starts after an install or
+// an update are slower.
+tasks.matching { it.name.contains("ArtProfile") }.configureEach {
+    enabled = false
 }
 
 // Without the password AGP would only say "Keystore file not set".

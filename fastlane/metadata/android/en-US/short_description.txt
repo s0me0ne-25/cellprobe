@@ -1,0 +1,1 @@
+Tells which censorship mode your network is in and suggests an unblocking tool

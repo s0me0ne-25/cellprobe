@@ -14,7 +14,7 @@ new status is confirmed by a recheck before you hear about it, a
 flapping network gets one "Unstable network" notification instead of a
 dozen, and only a stricter status alerts loudly.
 
-Version 0.1.0 is the first release (MVP). Android 7.0 or newer.
+The 0.1 releases are the first ones (MVP). Android 7.0 or newer.
 
 ## Installing
 
@@ -28,6 +28,12 @@ sha256sum app-github-release.apk
 
 Then open the file on the phone and allow installing from that source.
 Cellprobe is not on Google Play and never will be; F-Droid is planned.
+
+Each release also has `app-fdroid-release.apk`: the same app without
+the self-updater (when it arrives), exactly as F-Droid builds it. F-Droid
+rebuilds it from the source, checks that the result is identical and
+publishes our APK with our signature. Both builds are signed with the
+same key, so they update each other without reinstalling.
 
 ### Installing from 2027: the advanced flow
 
@@ -58,9 +64,9 @@ not need the advanced flow.
 Settings → Configuration → Export and import puts the whole
 configuration (lists, VLESS inbounds, unblocking apps, monitoring,
 theme) into one text: copy it or save it to a file, then import it on
-the other phone. The same helps when switching between builds signed
-with different keys (GitHub and, later, F-Droid): Android does not let
-one update the other, so export, uninstall, install the other build and
+the other phone. The same helps when moving from a build signed with
+another key, such as one you built yourself: Android does not let one
+update the other, so export, uninstall, install the other build and
 import. The text contains the addresses of your servers: keep it to
 yourself.
 
@@ -130,6 +136,19 @@ Android SDK with platform 37.
 Two flavors: `fdroid` and `github`. For now they differ only in name;
 the self-updater will go to `github`.
 
+Release builds are reproducible: the same commit gives the same unsigned
+APK byte for byte, whatever the JDK version (17 and 21 are checked) or
+the path of the checkout. Things that do break it:
+
+- a JDK whose `java.util.zip` uses a zlib other than the classic one
+  (zlib-ng, for example) compresses differently. Android Studio's JBR,
+  Temurin and Debian's OpenJDK are fine;
+- CRLF line endings in files that go into the APK as they are, such as
+  `res/raw`: `.gitattributes` checks everything out with LF, Windows
+  too;
+- the ART baseline profile, which AGP builds non-deterministically: its
+  tasks are turned off in `app/build.gradle.kts`.
+
 ### Releasing
 
 The release key is kept offline and never reaches CI. To sign release
@@ -149,13 +168,19 @@ passed in `CELLPROBE_KEYSTORE_PASSWORD`. Then:
 ```
 read -rs -p "Keystore password: " CELLPROBE_KEYSTORE_PASSWORD; echo
 export CELLPROBE_KEYSTORE_PASSWORD
-./gradlew clean assembleGithubRelease
+./gradlew clean assembleGithubRelease assembleFdroidRelease
 unset CELLPROBE_KEYSTORE_PASSWORD
-cd app/build/outputs/apk/github/release
-apksigner verify --print-certs app-github-release.apk
-sha256sum app-github-release.apk > app-github-release.apk.sha256
-gh release create v0.1.0 app-github-release.apk app-github-release.apk.sha256
+cd app/build/outputs/apk
+for f in github fdroid; do
+  (cd $f/release && apksigner verify --print-certs app-$f-release.apk &&
+    sha256sum app-$f-release.apk > app-$f-release.apk.sha256)
+done
+gh release create v0.1.1 */release/app-*-release.apk */release/app-*-release.apk.sha256
 ```
+
+F-Droid's recipe takes `app-fdroid-release.apk` of the release tagged
+`v<versionName>`: keep that file name. The store listing lives in
+`fastlane/metadata/android`; each `versionCode` gets a changelog there.
 
 Versions follow SemVer; `versionCode = MAJOR * 10000 + MINOR * 100 + PATCH`.
 

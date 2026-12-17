@@ -26,7 +26,8 @@
 | 12 | Сертификаты Минцифры для отдельных записей | готово, проверено на устройстве | `9b4564f` |
 | 13 | Физическое пропадание сети | готово, проверено на устройстве (кроме `VOICE_ONLY` и двух SIM: нечем создать условия) | `8b9c0ab` |
 | 13.1 | Экспорт и импорт конфигурации | готово, проверено на устройстве | `29f246a`, `fd0a67a` |
-| 14 | Совместимость, локализация, релиз MVP 0.1.0 | — | |
+| 14 | Совместимость, локализация, релиз MVP 0.1.0 | готово, проверено на устройстве (кроме эмулятора API 24 — см. «После MVP») | `6482d54` |
+| 15 | F-Droid: воспроизводимая сборка, релиз 0.1.1 | — | |
 
 После коммита шага агент ставит в таблице «готово» и хэш коммита.
 
@@ -571,10 +572,68 @@ API 24–25 физически проверить пока не на чем. В�
 
 ---
 
+## Шаг 15. F-Droid: воспроизводимая сборка и описание для магазина
+
+**Цель:** первая половина альфы (ТЗ §1.2, §11). Релиз 0.1.1, который F-Droid может пересобрать из исходников, сверить с нашим `app-fdroid-release.apk` и опубликовать с нашей подписью. Самообновление в `github` — следующим шагом.
+
+**Решения и находки:**
+- Проверка шла сборкой одного коммита в разных окружениях: другой путь к репозиторию, образ сборочного сервера F-Droid (`registry.gitlab.com/fdroid/fdroidserver:buildserver`, Debian 13, OpenJDK 21), Temurin 17, извлечение с CRLF.
+- Версия JDK и путь к репозиторию на результат не влияют: Temurin 17 и OpenJDK 21 из Debian дают побайтово одинаковый неподписанный APK. Решение по `gradle-daemon-jvm.properties`: не нужен, JDK не закрепляется.
+- Профиль ART (`assets/dexopt/baseline.prof`, `.profm`) AGP собирает недетерминированно (Google issue 231837768): в разных окружениях он разный. Задачи `*ArtProfile*` отключены в `app/build.gradle.kts`, как советует F-Droid. Цена — первые запуски после установки или обновления чуть медленнее; на мониторинг не влияет.
+- Тексты, которые попадают в APK как есть (`res/raw/extra_roots.pem`), с CRLF дают другой APK. `.gitattributes` теперь извлекает всё с LF везде, включая Windows (`* text=auto eol=lf`; `.bat`/`.cmd` по-прежнему CRLF).
+- Сжатие ZIP зависит от zlib, которой пользуется JDK: с zlib-ng (как в песочнице агента) APK другой при тех же файлах внутри. JBR, Temurin и OpenJDK из Debian используют классическую zlib. Сверять с F-Droid агент поэтому должен сборкой в их образе, а не на хосте.
+- Подпись: APK, подписанный AGP (схема v2), `apksigcopier compare` сверяет с неподписанной сборкой из образа F-Droid. Проблема `apksigner` из build-tools ≥ 35 нас не касается.
+- В релиз кладутся оба APK, оба подписаны нашим ключом; `applicationId` один, поэтому сборки F-Droid и GitHub обновляют друг друга.
+- Описание для магазина — Fastlane в репозитории, `en-US` и `ru-RU`: название, краткое и полное описание, иконка 512×512 (отрисована из адаптивной иконки, она пока временная), истории изменений `100` и `101`. Снимки экрана — с телефона пользователя.
+- Порядок подачи: заявка в IzzyOnDroid (трекер на Codeberg, подтверждение личности не нужно) и merge request в fdroiddata на GitLab. GitLab требует подтвердить личность картой для запуска конвейера в форке; как подать без этого — выяснить отдельно (форум F-Droid).
+
+**Черновик рецепта для fdroiddata** (`metadata/org.s0me0ne25.cellprobe.yml`; `commit` лучше заменить хэшем коммита тега):
+
+```yaml
+Categories:
+  - Connectivity
+  - Internet
+License: GPL-3.0-or-later
+SourceCode: https://github.com/s0me0ne-25/cellprobe
+IssueTracker: https://github.com/s0me0ne-25/cellprobe/issues
+Changelog: https://github.com/s0me0ne-25/cellprobe/releases
+
+AutoName: Cellprobe
+
+RepoType: git
+Repo: https://github.com/s0me0ne-25/cellprobe.git
+Binaries: https://github.com/s0me0ne-25/cellprobe/releases/download/v%v/app-fdroid-release.apk
+
+Builds:
+  - versionName: 0.1.1
+    versionCode: 101
+    commit: v0.1.1
+    subdir: app
+    gradle:
+      - fdroid
+
+AllowedAPKSigningKeys: 3e65a894b40a1ef27dd6ae2b0e439a486e8df207bb3b33016128d2d3289410fe
+
+AutoUpdateMode: Version
+UpdateCheckMode: Tags
+CurrentVersion: 0.1.1
+CurrentVersionCode: 101
+```
+
+**Проверка на устройстве и перед релизом:**
+- [ ] После `git pull` на Windows извлечь всё заново с LF: `git rm -rq --cached . && git reset -q --hard`; `git ls-files --eol app/src/main/res/raw/extra_roots.pem` показывает `w/lf`.
+- [ ] Debug- и release-сборки ставятся и работают; первый запуск без заметных задержек.
+- [ ] Release-сборка обоих flavor из консоли, обе подписи — наш ключ.
+- [ ] Агент сверяет `app-fdroid-release.apk` пользователя со сборкой того же коммита в образе F-Droid (`apksigcopier compare`) до публикации релиза.
+- [ ] Снимки экрана (3–5, светлая тема, английский и русский интерфейс) — в `fastlane/metadata/android/<локаль>/images/phoneScreenshots/1.png…`.
+- [ ] Релиз 0.1.1 на GitHub с обоими APK и их `.sha256`.
+
+---
+
 ## После MVP (кратко, детализируется отдельно)
 
 По ТЗ §11:
-1. **Альфа:** самообновление в `github`, публикация в F-Droid с воспроизводимой сборкой, решение по `gradle-daemon-jvm.properties` и версии JDK.
+1. **Альфа:** самообновление в `github` (F-Droid и воспроизводимая сборка — шаг 15).
 2. **Виджет** (Glance).
 3. **Модуль `:utls`** для списка 3.
 4. Запасная проверка VLESS, прикрытых не HTTPS.

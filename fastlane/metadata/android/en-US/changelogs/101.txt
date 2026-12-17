@@ -1,0 +1,3 @@
+• Reproducible build: F-Droid can verify the APK and publish it with the developer's signature, so F-Droid and GitHub builds update each other.
+• The app no longer ships a startup profile (it made builds differ): the first starts after an update may be a little slower.
+• Store description and icon for F-Droid.

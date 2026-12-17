@@ -1,5 +1,7 @@
-# Normalize line endings in the repository; check out with native endings
-* text=auto
+# Normalize line endings and check out with LF everywhere, Windows too:
+# text resources (res/raw, assets) go into the APK byte for byte, and a
+# CRLF checkout would build an APK that F-Droid cannot reproduce.
+* text=auto eol=lf
 
 # Shell scripts must keep LF even on Windows checkouts
 gradlew text eol=lf

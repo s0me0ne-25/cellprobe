@@ -1,0 +1,25 @@
+Cellprobe watches network censorship in Russia. In the background it checks a few sets of resources, tells which mode the network is in right now and offers the unblocking tool that suits it: your VPN client, an I2P client, an olcRTC client, or the provider account page when the connection needs paying for.
+
+Network modes it tells apart:
+• standard blocking;
+• VLESS blocked;
+• whitelist mode;
+• pay for your connection;
+• sign-in required (captive portal);
+• no connectivity at all;
+• no mobile network signal, and voice only (mobile data does not connect);
+• free internet.
+
+It works on mobile networks and on Wi-Fi alike, and it stays quiet: a new status is confirmed by a recheck before you hear about it, a flapping network gets one "Unstable network" notification instead of a dozen, and only a stricter status alerts loudly.
+
+Features:
+• editable lists of resources with presets;
+• checks of your own VLESS servers: only the address, the server name and the fingerprint are stored, never links, UUIDs or keys;
+• the Russian state CA (Mintsifry) certificates can be allowed for single domestic resources and provider pages;
+• background monitoring with a log of results and of the traffic the checks use;
+• export and import of the whole configuration as one text, to move to another phone;
+• English and Russian, light and dark theme.
+
+Exclude Cellprobe from your VPN client (per-app proxy or split tunneling): otherwise its checks go through the VPN and the status is always "Free internet".
+
+Privacy: Cellprobe sends nothing anywhere except the checks of the resources in its lists. No analytics, no crash reporting.
